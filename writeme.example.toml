@@ -1,0 +1,4 @@
+api_key = "sk-abcdefghijklmnopqrstuvwxyz"
+model = "gpt-4-turbo"
+file_system_prompt = "Write a file the user specifies. Only return the contents with no markdown. If code, assume current directory if not specified. Do not explain."
+name_system_prompt = "Write a filename for the file below. Only return the filename with no markdown. Do not explain."
