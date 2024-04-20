@@ -11,7 +11,8 @@ pub fn get_file_contents(user_prompt: &str) -> String {
     match openai::get_completion(file_system_prompt, user_prompt) {
         Ok(contents) => contents,
         Err(e) => {
-            panic!("Fatal error: {}", e);
+            eprintln!("{e}");
+            std::process::exit(1);
         }
     }
 }
@@ -26,8 +27,8 @@ pub fn get_file_name(user_prompt: &str) -> String {
     match openai::get_completion(system_prompt, user_prompt) {
         Ok(name) => name,
         Err(e) => {
-            println!("Error getting custom filename: {}", e);
-            println!("Defaulting to file.txt.");
+            eprintln!("Error getting custom filename: {e}");
+            eprintln!("Defaulting to file.txt.");
             "file.txt".to_string()
         }
     }
