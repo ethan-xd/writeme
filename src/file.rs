@@ -20,7 +20,7 @@ pub fn make_file(
         if let Some(index) = path.rfind('.') {
             let (name, extension) = path.split_at(index);
             let extension = &extension[1..];
-    
+
             let mut new_path = path.clone();
             while Path::new(&new_path).exists() {
                 new_path = format!("{}_{}.{}", name, i, extension);
@@ -35,7 +35,7 @@ pub fn make_file(
             }
             path = new_path;
         }
-    
+
         if let Some(index) = path.rfind('/') {
             let folder = &path[..index];
             if !Path::new(folder).exists() {
@@ -58,7 +58,6 @@ pub fn make_file(
         }
     };
 
-    // Attempt to write to the file
     match file.write_all(file_contents.as_bytes()) {
         Ok(_) => {
             return Ok(path);
