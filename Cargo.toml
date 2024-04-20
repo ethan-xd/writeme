@@ -1,6 +1,6 @@
 [package]
 name = "writeme"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -9,3 +9,4 @@ edition = "2021"
 openai_api_rust = "0.1.8"
 config-file = "0.2.3"
 serde = "1.0.198"
+clap = { version = "4.5.4", features = ["derive"] }

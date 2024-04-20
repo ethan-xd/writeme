@@ -1,39 +1,48 @@
 mod config;
 mod content;
-mod openai;
 mod file;
+mod openai;
 
-use std::env;
+use clap::Parser;
+
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Cli {
+    /// The prompt used to generate the file, try "a joke" or "a javascript hello world"
+    #[arg(name = "PROMPT", required = true)]
+    prompt: Vec<String>,
+
+    /// The output directory
+    #[arg(short, long)]
+    dir: Option<String>,
+
+    /// The output filename
+    #[arg(short, long)]
+    filename: Option<String>,
+
+    /// Overwrite an existing filename instead of appending a number
+    #[arg(short, long)]
+    overwrite: bool,
+
+    /// Print the file to the console (if there is an error writing to disk, it will always print)
+    #[arg(short, long)]
+    print: bool,
+
+    /// Don't print filename when writing to disk
+    #[arg(short, long)]
+    nofilename: bool,
+
+    /// Don't write the file to disk (will print to console)
+    #[arg(short = 'x', long)]
+    nowrite: bool,
+}
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let args = Cli::parse();
 
-    let user_prompt = args.split_first().unwrap().1.join(" ");
+    let user_prompt = args.prompt.join(" ");
 
-    if user_prompt.is_empty() {
-        println!("Create any file using OpenAI's GPT API.\n");
-
-        println!("  Usage: writeme <prompt>\n");
-
-        println!("Example: writeme a js script that says hello world\n");
-        
-        println!("    Out: helloworld.js");
-        println!("Content: console.log('Hello, World!');\n");
-
-        println!("Example: writeme a txt file with a knock knock joke\n");
-
-        println!("    Out: knock_knock_joke.txt");
-        println!("Content: Knock, knock.");
-        println!("         Who’s there?");
-        println!("         Lettuce.");
-        println!("         Lettuce who?");
-        println!("         Lettuce in, it’s freezing out here!");
-        return;
-    }
-
-    let mut file_contents = content::get_file_contents(&user_prompt);
-
-    let file_name = content::get_file_name(&user_prompt);
+    let mut file_contents = content::get_file_contents(user_prompt.as_str());
 
     if file_contents.starts_with("```") {
         let mut lines = file_contents.lines();
@@ -42,5 +51,29 @@ fn main() {
         file_contents = lines.collect::<Vec<&str>>().join("\n");
     }
 
-    file::make_file(&file_name, &file_contents);
+    if !args.nowrite {
+        let file_name = match args.filename {
+            Some(name) => name,
+            None => content::get_file_name(user_prompt.as_str()),
+        };
+
+        match file::make_file(args.dir, args.overwrite, &file_name, &file_contents) {
+            Ok(file_name) => {
+                if args.print {
+                    println!("{}", file_contents);
+                }
+                if !args.nofilename {
+                    println!("{}", file_name);
+                }
+            }
+            Err((file_name, file_contents)) => {
+                println!("{}", file_contents);
+                if !args.nofilename {
+                    println!("{}", file_name);
+                }
+            }
+        }
+    } else {
+        println!("{}", file_contents);
+    }
 }
