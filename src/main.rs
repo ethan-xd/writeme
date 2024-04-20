@@ -4,6 +4,8 @@ mod file;
 mod openai;
 
 use clap::Parser;
+use fs4::FileExt;
+use std::io::Write;
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -42,38 +44,76 @@ fn main() {
 
     let user_prompt = args.prompt.join(" ");
 
-    let mut file_contents = content::get_file_contents(user_prompt.as_str());
-
-    if file_contents.starts_with("```") {
-        let mut lines = file_contents.lines();
-        lines.next();
-        lines.next_back();
-        file_contents = lines.collect::<Vec<&str>>().join("\n");
-    }
-
     if !args.nowrite {
         let file_name = match args.filename {
             Some(name) => name,
             None => content::get_file_name(user_prompt.as_str()),
         };
 
-        match file::make_file(args.dir, args.overwrite, &file_name, &file_contents) {
-            Ok(file_name) => {
-                if args.print {
-                    println!("{}", file_contents);
+        match file::make_file(args.dir, args.overwrite, &file_name) {
+            Ok((mut file, path)) => {
+                match file.lock_exclusive() {
+                    Ok(_) => (),
+                    Err(e) => {
+                        eprintln!("{e}");
+                        std::process::exit(1);
+                    }
                 }
-                if !args.nofilename {
-                    println!("{}", file_name);
+
+                let file_contents = match content::get_file_contents(user_prompt.as_str()) {
+                    Ok(contents) => contents,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        match file.unlock() {
+                            Ok(_) => (),
+                            Err(e) => {
+                                eprintln!("{e}");
+                            }
+                        }
+                        std::process::exit(1);
+                    }
+                };
+
+                match file.write_all(file_contents.as_bytes()) {
+                    Ok(_) => {
+                        if args.print {
+                            println!("{file_contents}");
+                        }
+                        if !args.nofilename {
+                            println!("{path}");
+                        }
+                        match file.unlock() {
+                            Ok(_) => (),
+                            Err(e) => {
+                                eprintln!("{e}");
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        eprintln!("{e}");
+                        match file.unlock() {
+                            Ok(_) => (),
+                            Err(e) => {
+                                eprintln!("{e}");
+                            }
+                        }
+                        std::process::exit(1);
+                    }
                 }
             }
-            Err((file_name, file_contents)) => {
-                println!("{}", file_contents);
-                if !args.nofilename {
-                    println!("{}", file_name);
-                }
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
             }
         }
     } else {
-        println!("{}", file_contents);
+        let file_contents = match content::get_file_contents(user_prompt.as_str()) {
+            Ok(contents) => contents,
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        };
+        println!("{file_contents}");
     }
 }

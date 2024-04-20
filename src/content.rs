@@ -1,7 +1,7 @@
 use crate::config;
 use crate::openai;
 
-pub fn get_file_contents(user_prompt: &str) -> String {
+pub fn get_file_contents(user_prompt: &str) -> Result<String, String> {
     let config = config::get_config();
 
     let file_system_prompt = config.file_system_prompt.to_string();
@@ -9,11 +9,16 @@ pub fn get_file_contents(user_prompt: &str) -> String {
     let user_prompt = ["Write me ", user_prompt].join("");
 
     match openai::get_completion(file_system_prompt, user_prompt) {
-        Ok(contents) => contents,
-        Err(e) => {
-            eprintln!("{e}");
-            std::process::exit(1);
+        Ok(contents) => {
+            if contents.starts_with("```") {
+                let mut lines = contents.lines();
+                lines.next();
+                lines.next_back();
+                return Ok(lines.collect::<Vec<&str>>().join("\n"));
+            }
+            Ok(contents)
         }
+        Err(e) => Err(format!("{e}")),
     }
 }
 

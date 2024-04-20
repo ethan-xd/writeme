@@ -1,13 +1,11 @@
 use std::fs::File;
-use std::io::Write;
 use std::path::Path;
 
 pub fn make_file(
     dir: Option<String>,
     overwrite: bool,
     file_name: &str,
-    file_contents: &str,
-) -> Result<String, (String, String)> {
+) -> Result<(File, String), String> {
     let file_name = file_name.to_string();
     let mut i = 1;
 
@@ -41,30 +39,14 @@ pub fn make_file(
             if !Path::new(folder).exists() {
                 match std::fs::create_dir_all(folder) {
                     Ok(_) => (),
-                    Err(e) => {
-                        eprintln!("Failed to create {folder}: {e}");
-                        return Err((path, file_contents.to_string()));
-                    }
+                    Err(e) => return Err(format!("Failed to create {folder}: {e}")),
                 }
             }
         }
     }
 
-    let mut file = match File::create(path.clone()) {
-        Ok(file) => file,
-        Err(e) => {
-            eprintln!("Failed to create {path}: {e}");
-            return Err((path, file_contents.to_string()));
-        }
-    };
-
-    match file.write_all(file_contents.as_bytes()) {
-        Ok(_) => {
-            return Ok(path);
-        }
-        Err(e) => {
-            eprintln!("Failed to write {path}: {e}");
-            return Err((path, file_contents.to_string()));
-        }
+    match File::create(path.clone()) {
+        Ok(file) => Ok((file, path)),
+        Err(e) => Err(format!("Failed to write {path}: {e}")),
     }
 }
